@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Sueño | Genomma Lab</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #EEF2F7; color: #2C3E50; min-height: 100vh; }
+
+.header {
+  background: linear-gradient(135deg, #311B92 0%, #4527A0 60%, #6A1B9A 100%);
+  color: white; padding: 18px 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+}
+.header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+.header .sub { font-size: 12px; opacity: 0.75; margin-top: 4px; }
+.header-right { text-align: right; font-size: 12px; opacity: 0.85; line-height: 1.8; display: flex; align-items: center; gap: 16px; }
+.header-right-info { text-align: right; line-height: 1.6; }
+
+.kpi-row {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 16px; padding: 20px 32px 0;
+}
+.kpi-card {
+  background: white; border-radius: 12px; padding: 18px 22px;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.07); border-left: 4px solid #4527A0;
+  transition: box-shadow 0.15s;
+}
+.kpi-card.green  { border-left-color: #16A34A; }
+.kpi-card.red    { border-left-color: #DC2626; }
+.kpi-card.orange { border-left-color: #EA580C; }
+.kpi-lbl { font-size: 11px; color: #94A3B8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
+.kpi-val { font-size: 24px; font-weight: 800; color: #1E293B; margin: 6px 0 4px; line-height: 1; font-variant-numeric: tabular-nums; }
+.kpi-val span { font-size: 16px; font-weight: 600; color: #64748B; }
+.kpi-sub { font-size: 12px; color: #64748B; }
+.kpi-sub.pos { color: #16A34A; font-weight: 700; }
+.kpi-sub.neg { color: #DC2626; font-weight: 700; }
+
+.controls {
+  background: white; margin: 18px 32px; border-radius: 12px;
+  padding: 14px 24px; box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+  display: flex; flex-wrap: wrap; gap: 20px; align-items: center;
+}
+.ctrl-group { display: flex; flex-direction: column; gap: 5px; }
+.ctrl-lbl { font-size: 10px; font-weight: 800; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.7px; }
+.pill-group { display: flex; border: 2px solid #4527A0; border-radius: 8px; overflow: hidden; }
+.pill-group.gray { border-color: #CBD5E1; }
+.pill-group.seg { border-color: #16A34A; }
+.pill {
+  padding: 7px 14px; border: none; cursor: pointer;
+  font-size: 12px; font-weight: 700; background: white;
+  color: #4527A0; transition: all 0.15s; white-space: nowrap;
+}
+.pill-group.gray .pill { color: #64748B; }
+.pill-group.seg .pill { color: #16A34A; }
+.pill.on { background: #4527A0; color: white; }
+.pill-group.gray .pill.on { background: #64748B; color: white; }
+.pill-group.seg .pill.on { background: #16A34A; color: white; }
+.pill:not(:last-child) { border-right: 1px solid #D1C4E9; }
+.pill-group.gray .pill:not(:last-child) { border-right: 1px solid #E2E8F0; }
+.pill-group.seg .pill:not(:last-child) { border-right: 1px solid #BBF7D0; }
+.sel {
+  padding: 8px 12px; border: 1px solid #E2E8F0; border-radius: 8px;
+  font-size: 13px; color: #2C3E50; background: white; min-width: 180px;
+  cursor: pointer; font-weight: 600;
+}
+.sel:focus { outline: none; border-color: #4527A0; }
+
+.labels-btn {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px; border-radius: 8px; border: 2px solid #EA580C;
+  background: white; color: #EA580C; font-size: 12px; font-weight: 800;
+  cursor: pointer; transition: all 0.15s; white-space: nowrap;
+}
+.labels-btn.on { background: #EA580C; color: white; }
+.labels-btn svg { width: 14px; height: 14px; }
+
+.dim-pill {
+  padding: 5px 14px; border: 1px solid #E2E8F0; border-radius: 20px;
+  cursor: pointer; font-size: 12px; font-weight: 700; background: white;
+  color: #64748B; transition: all 0.15s; white-space: nowrap;
+}
+.dim-pill.on { background: #4527A0; color: white; border-color: #4527A0; }
+.sel:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.checklist-panel { border-top: 1px solid #E2E8F0; padding: 10px 0 6px; margin-top: 4px; }
+.checklist-panel.hidden { display: none; }
+.checklist-items.hidden { display: none; }
+.checklist-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.checklist-toggle-btn { display: flex; align-items: center; background: none; border: none; cursor: pointer; padding: 0; }
+.checklist-label { font-size: 10px; font-weight: 800; color: #94A3B8; text-transform: uppercase; letter-spacing: .6px; }
+.checklist-toggle-btn:hover .checklist-label { color: #64748B; }
+.checklist-chevron { margin-left: 6px; font-size: 10px; color: #94A3B8; }
+.checklist-actions { display: flex; gap: 6px; }
+.checklist-action-btn { font-size: 10px; padding: 3px 10px; border: 1px solid #E2E8F0; border-radius: 6px; background: white; cursor: pointer; color: #64748B; font-weight: 700; }
+.checklist-action-btn:hover { border-color: #4527A0; color: #4527A0; }
+.checklist-items { display: flex; flex-wrap: wrap; gap: 5px; max-height: 120px; overflow-y: auto; padding-right: 4px; }
+.brand-pill { padding: 4px 10px; border-radius: 16px; font-size: 11px; font-weight: 700; cursor: pointer; border: 1.5px solid #E2E8F0; background: white; color: #64748B; white-space: nowrap; transition: all .12s; }
+.brand-pill.on { border-color: #4527A0; background: #4527A0; color: white; }
+.brand-pill .tgt-tag { font-size: 9px; color: #EA580C; font-weight: 900; margin-left: 3px; }
+.brand-pill.on .tgt-tag { color: #FFD8BF; }
+.brand-pill .rx-tag { font-size: 9px; color: #DC2626; font-weight: 900; margin-left: 3px; }
+.brand-pill.on .rx-tag { color: #FECACA; }
+
+.section { padding: 0 32px; }
+.grid-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+.card {
+  background: white; border-radius: 12px; padding: 22px 24px;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+}
+.card-title { font-size: 14px; font-weight: 800; color: #1E293B; margin-bottom: 2px; }
+.card-sub   { font-size: 11px; color: #94A3B8; margin-bottom: 16px; min-height: 16px; }
+.chart-wrap { position: relative; height: 270px; }
+.chart-wrap-tall { position: relative; height: 300px; }
+.seg-grid { margin-top: 0; }
+.mb18 { margin-bottom: 18px; }
+.mb32 { margin-bottom: 32px; }
+
+.trend-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.tbl-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px; flex-wrap: wrap; gap: 10px;
+}
+
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th {
+  background: #F8FAFC; padding: 9px 13px; text-align: right;
+  font-weight: 800; color: #64748B; font-size: 11px;
+  text-transform: uppercase; letter-spacing: 0.4px;
+  border-bottom: 2px solid #E2E8F0;
+}
+.data-table th:first-child, .data-table th:nth-child(2), .data-table th:nth-child(3) { text-align: left; }
+.data-table td { padding: 9px 13px; text-align: right; border-bottom: 1px solid #F1F5F9; color: #2C3E50; }
+.data-table td:first-child, .data-table td:nth-child(2), .data-table td:nth-child(3) { text-align: left; }
+.data-table td:first-child { font-weight: 700; }
+.data-table tr:hover td { background: #F5F3FF; }
+.data-table tr.target td:first-child { color: #EA580C; }
+.data-table tr.target td:first-child::before { content: "★ "; }
+.data-table tr.target-dalay td:first-child { color: #7C3AED; }
+.pos { color: #16A34A; font-weight: 700; }
+.neg { color: #DC2626; font-weight: 700; }
+.flat { color: #1E293B; font-weight: 700; }
+.data-table td.pos { color: #16A34A; }
+.data-table td.neg { color: #DC2626; }
+.data-table td.flat { color: #1E293B; }
+.seg-badge { border-radius: 6px; padding: 2px 7px; font-size: 10px; font-weight: 800; }
+.seg-badge.Melatoninas { background: #EDE7F6; color: #4527A0; }
+.seg-badge.Naturales { background: #DCFCE7; color: #16A34A; }
+.seg-badge.Otros { background: #FFEDD5; color: #EA580C; }
+.rx-badge { border-radius: 6px; padding: 2px 6px; font-size: 10px; font-weight: 800; background: #FEE2E2; color: #DC2626; margin-left: 6px; }
+.rx-badge.inline { margin-left: 2px; }
+
+.trend-tools { display: flex; align-items: center; gap: 8px; }
+.sel-inline { min-width: 110px; }
+.tool-btn { margin-left: 0; }
+
+.legend-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 11px; color: #64748B; }
+.legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+
+.footer-bar {
+  padding: 20px 32px 32px; display: flex; justify-content: space-between;
+  align-items: center; flex-wrap: wrap; gap: 10px;
+}
+.btn {
+  padding: 9px 18px; border-radius: 8px; border: 1px solid #E2E8F0;
+  background: white; color: #4527A0; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: all 0.15s;
+}
+.btn:hover { border-color: #4527A0; background: #F5F3FF; }
+.note { font-size: 11px; color: #94A3B8; }
+
+.zen-section {
+  margin: 0 32px 32px; border-radius: 16px; overflow: hidden;
+  background: linear-gradient(160deg, #1a1033 0%, #311B92 55%, #4527A0 100%);
+  text-align: center; padding: 28px 24px 24px;
+  box-shadow: 0 4px 16px rgba(49,27,146,0.25);
+}
+.zen-img { max-width: 220px; width: 100%; height: auto; border-radius: 12px; margin-bottom: 16px; }
+.zen-quote { color: white; font-size: 16px; font-weight: 700; max-width: 560px; margin: 0 auto; line-height: 1.4; font-style: italic; }
+.zen-sub { color: #C4B5FD; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; margin-top: 10px; }
+
+.btn-load-data {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: rgba(255,255,255,0.15); border: 1.5px solid rgba(255,255,255,0.35);
+  color: white; border-radius: 8px; padding: 8px 15px;
+  font-size: 12px; font-weight: 700; cursor: pointer;
+  transition: all 0.2s; white-space: nowrap; flex-shrink: 0;
+}
+.btn-load-data:hover { background: rgba(255,255,255,0.28); }
+.btn-load-data svg { width: 14px; height: 14px; }
+.visually-hidden { display: none; }
+#load-toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: #1E293B; color: white; border-radius: 10px;
+  padding: 12px 18px; font-size: 13px; font-weight: 600;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3); z-index: 9999;
+  max-width: 360px; line-height: 1.5;
+  transform: translateY(80px); opacity: 0;
+  transition: all 0.3s ease; pointer-events: none;
+}
+#load-toast.show { transform: translateY(0); opacity: 1; }
+#load-toast.ok  { border-left: 4px solid #16A34A; }
+#load-toast.err { border-left: 4px solid #DC2626; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Dashboard Sueño &middot; Genomma Lab</h1>
+    <div class="sub">Sueño / Descanso / Estrés &nbsp;|&nbsp; CONSULTA GENOMMA CANAL DATA <span id="last-update">JUN 2026</span> &nbsp;|&nbsp; Melatoninas &middot; Naturales &middot; Otros</div>
+  </div>
+  <div class="header-right">
+    <div class="header-right-info">
+      Marcas objetivo: <b>DALAY</b><br>
+      <span id="productCount">31</span> productos clasificados &middot; <span id="canalCount">8</span> canales
+    </div>
+    <label class="btn-load-data" title="Cargar CSV (CONSULTA GENOMMA CANAL DATA) o sueno_data_inline.js">
+      <input type="file" id="data-file-input" accept=".csv,.js" class="visually-hidden" onchange="loadDataFile(event)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/>
+        <path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/>
+      </svg>
+      <span>Actualizar Datos</span>
+    </label>
+  </div>
+</div>
+
+<div id="load-toast"></div>
+
+<div class="kpi-row" id="kpiRow"></div>
+
+<div class="controls">
+  <div class="ctrl-group">
+    <div class="ctrl-lbl">Métrica</div>
+    <div class="pill-group" id="pgMetric">
+      <button class="pill on" data-v="p" onclick="setMetric('p')">Pesos</button>
+      <button class="pill" data-v="u" onclick="setMetric('u')">Unidades</button>
+    </div>
+  </div>
+  <div class="ctrl-group">
+    <div class="ctrl-lbl">Periodo</div>
+    <div class="pill-group gray" id="pgPeriod">
+      <button class="pill on" data-v="MAT" onclick="setPeriod('MAT')">MAT</button>
+      <button class="pill" data-v="YTD" onclick="setPeriod('YTD')">YTD</button>
+      <button class="pill" data-v="L3M" onclick="setPeriod('L3M')">L3M</button>
+      <button class="pill" data-v="LM" onclick="setPeriod('LM')">LM</button>
+    </div>
+  </div>
+  <div class="ctrl-group">
+    <div class="ctrl-lbl">Canal</div>
+    <select class="sel" id="selCanal" onchange="setCanal(this.value)">
+      <option value="ALL">Todos los canales</option>
+    </select>
+  </div>
+  <div class="ctrl-group">
+    <div class="ctrl-lbl">Segmento</div>
+    <div class="pill-group seg" id="pgGrupo">
+      <button class="pill on" data-v="total" onclick="setGrupo('total')">Total</button>
+      <button class="pill" data-v="Melatoninas" onclick="setGrupo('Melatoninas')">Melatoninas</button>
+      <button class="pill" data-v="Naturales" onclick="setGrupo('Naturales')">Naturales</button>
+      <button class="pill" data-v="Otros" onclick="setGrupo('Otros')">Otros</button>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+
+  <div class="card mb18">
+    <div class="trend-header">
+      <div>
+        <div class="card-title" id="trend-title">Evolución Mensual — Top Marcas</div>
+        <div class="card-sub" id="trend-sub"></div>
+      </div>
+      <div class="trend-tools">
+        <select class="sel sel-inline" id="selTopN" title="Cantidad de marcas a mostrar" onchange="setTopN(this.value)">
+          <option value="5">Top 5 marcas</option>
+          <option value="8" selected>Top 8 marcas</option>
+          <option value="12">Top 12 marcas</option>
+        </select>
+        <button type="button" class="dim-pill" id="trendManualBtn" onclick="setMarcaMode(ST.marcaMode==='manual'?'topn':'manual')">Selección</button>
+        <button type="button" class="labels-btn tool-btn" id="btnTrendLabels" onclick="toggleTrendLabels()">Etiquetas</button>
+      </div>
+    </div>
+    <div id="marca-checklist-panel-3" class="checklist-panel hidden">
+      <div class="checklist-header">
+        <button type="button" class="checklist-toggle-btn" id="marca-checklist-toggle-3" onclick="toggleMarcaChecklist3()">
+          <span class="checklist-label">Marcas en gráfica</span>
+          <span id="marca-checklist-chevron-3" class="checklist-chevron">▼</span>
+        </button>
+        <div class="checklist-actions">
+          <button type="button" class="checklist-action-btn" onclick="selectTopNBrandsMarca('selTopN')">Top N</button>
+          <button type="button" class="checklist-action-btn" onclick="clearBrandSelMarca()">Limpiar</button>
+        </div>
+      </div>
+      <div id="marca-checklist-3" class="checklist-items"></div>
+    </div>
+    <div style="position:relative;height:300px"><canvas id="cTrend"></canvas></div>
+  </div>
+
+  <div class="card mb18">
+    <div class="trend-header">
+      <div>
+        <div class="card-title">Evolución de share %</div>
+        <div class="card-sub" id="share-sub"></div>
+      </div>
+      <div class="trend-tools">
+        <select class="sel sel-inline" id="shareTopnSel" title="Cantidad de marcas a mostrar" onchange="renderShare()">
+          <option value="5">Top 5 marcas</option>
+          <option value="8" selected>Top 8 marcas</option>
+          <option value="10">Top 10 marcas</option>
+          <option value="12">Top 12 marcas</option>
+        </select>
+        <button type="button" class="dim-pill" id="shareManualBtn" onclick="setMarcaMode(ST.marcaMode==='manual'?'topn':'manual')">Selección</button>
+        <button type="button" class="labels-btn tool-btn" id="btnShareLabels" onclick="toggleShareLabels()">Etiquetas</button>
+      </div>
+    </div>
+    <div id="marca-checklist-panel-2" class="checklist-panel hidden">
+      <div class="checklist-header">
+        <button type="button" class="checklist-toggle-btn" id="marca-checklist-toggle-2" onclick="toggleMarcaChecklist2()">
+          <span class="checklist-label">Marcas en gráfica</span>
+          <span id="marca-checklist-chevron-2" class="checklist-chevron">▼</span>
+        </button>
+        <div class="checklist-actions">
+          <button type="button" class="checklist-action-btn" onclick="selectTopNBrandsMarca()">Top N</button>
+          <button type="button" class="checklist-action-btn" onclick="clearBrandSelMarca()">Limpiar</button>
+        </div>
+      </div>
+      <div id="marca-checklist-2" class="checklist-items"></div>
+    </div>
+    <div style="position:relative;height:300px"><canvas id="cShare"></canvas></div>
+  </div>
+
+  <div class="grid-2x2">
+    <div class="card">
+      <div class="card-title">Share por Corporación</div>
+      <div class="card-sub" id="sub-corp"></div>
+      <div class="chart-wrap"><canvas id="cCorp"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Share por Canal / Mercado</div>
+      <div class="card-sub" id="sub-canal"></div>
+      <div class="chart-wrap"><canvas id="cCanal"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="trend-header">
+        <div>
+          <div class="card-title">Top marcas</div>
+          <div class="card-sub" id="sub-marca"></div>
+        </div>
+        <div class="trend-tools">
+          <select class="sel sel-inline" id="marcaTopnSel" title="Cantidad de marcas a mostrar" onchange="renderMarcaDonut()">
+            <option value="5">Top 5</option>
+            <option value="8" selected>Top 8</option>
+            <option value="10">Top 10</option>
+            <option value="12">Top 12</option>
+          </select>
+          <button type="button" class="dim-pill" id="marcaManualBtn" onclick="setMarcaMode(ST.marcaMode==='manual'?'topn':'manual')">Selección</button>
+        </div>
+      </div>
+      <div id="marca-checklist-panel" class="checklist-panel hidden">
+        <div class="checklist-header">
+          <button type="button" class="checklist-toggle-btn" id="marca-checklist-toggle" onclick="toggleMarcaChecklist()">
+            <span class="checklist-label">Marcas en gráfica</span>
+            <span id="marca-checklist-chevron" class="checklist-chevron">▼</span>
+          </button>
+          <div class="checklist-actions">
+            <button type="button" class="checklist-action-btn" onclick="selectTopNBrandsMarca()">Top N</button>
+            <button type="button" class="checklist-action-btn" onclick="clearBrandSelMarca()">Limpiar</button>
+          </div>
+        </div>
+        <div id="marca-checklist" class="checklist-items"></div>
+      </div>
+      <div class="chart-wrap"><canvas id="cMarca"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Share por Segmento × Marca</div>
+      <div class="card-sub" id="sub-seg"></div>
+      <div class="chart-wrap"><canvas id="cSeg"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card mb18">
+    <div class="card-title">Share por Canal × Segmento</div>
+    <div class="card-sub" id="sub-canal-seg-stacked"></div>
+    <div class="chart-wrap-tall"><canvas id="cCanalSegStacked"></canvas></div>
+  </div>
+
+  <div class="card mb18">
+    <div class="card-title">Share por Canal × Marca</div>
+    <div class="card-sub" id="sub-canal-marca-stacked"></div>
+    <div class="chart-wrap-tall"><canvas id="cCanalMarcaStacked"></canvas></div>
+  </div>
+
+  <div class="card mb18">
+    <div class="card-title">Portafolio: Genomma vs. Top competidores</div>
+    <div class="card-sub" id="sub-portfolio"></div>
+    <div style="position:relative;height:320px"><canvas id="cPortfolio"></canvas></div>
+  </div>
+
+  <div class="grid-2 seg-grid mb18">
+    <div class="card">
+      <div class="trend-header">
+        <div>
+          <div class="card-title">Evolución Mensual · Melatoninas vs Naturales vs Otros</div>
+          <div class="card-sub" id="sub-trend-seg">Valor mensual &middot; todos los canales salvo filtro activo</div>
+        </div>
+        <button type="button" class="labels-btn tool-btn" id="btnSegTrendLabels" onclick="toggleSegTrendLabels()">Etiquetas</button>
+      </div>
+      <div class="chart-wrap-tall"><canvas id="cTrendSeg"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Tamaño de Mercado · Segmento</div>
+      <div class="card-sub" id="sub-segbar"></div>
+      <div class="chart-wrap-tall"><canvas id="cSegBar"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2 seg-grid mb18">
+    <div class="card">
+      <div class="trend-header">
+        <div>
+          <div class="card-title">Evolución Mensual · Share % por Segmento</div>
+          <div class="card-sub" id="sub-trend-seg-pct">Melatoninas vs Naturales vs Otros &middot; % del mercado total mensual</div>
+        </div>
+        <button type="button" class="labels-btn tool-btn" id="btnSegTrendPctLabels" onclick="toggleSegTrendPctLabels()">Etiquetas</button>
+      </div>
+      <div class="chart-wrap-tall"><canvas id="cTrendSegPct"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Share de Mercado · Segmento</div>
+      <div class="card-sub" id="sub-segbar-pct"></div>
+      <div class="chart-wrap-tall"><canvas id="cSegBarPct"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card mb18">
+    <div class="tbl-header">
+      <div>
+        <div class="card-title">Detalle por marca</div>
+        <div class="card-sub" id="sub-table"></div>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="data-table" id="tblMain">
+        <thead>
+          <tr>
+            <th>Marca</th><th>Corporación</th><th>Segmento</th>
+            <th>MAT 25</th><th>MAT 26</th><th>Var%</th>
+            <th>YTD 25</th><th>YTD 26</th><th>Var%</th>
+          </tr>
+        </thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer-bar">
+    <button class="btn" onclick="downloadCSV()">⬇ Descargar CSV</button>
+    <div class="note">Fuente: CONSULTA GENOMMA CANAL DATA JUN 2026 &middot; clasificacion_sueno_estres.csv &middot; IQVIA Canal Data</div>
+  </div>
+
+</div>
+
+<div class="zen-section">
+  <img class="zen-img" src="monje_dalay.jpg" alt="Monje Dalay">
+  <div class="zen-quote" id="zenQuote"></div>
+  <div class="zen-sub">Sabiduría Dalay del día</div>
+</div>
+
+<script src="sueno_data_inline.js"></script>
+<script>
+if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') { Chart.register(ChartDataLabels); }
+
+const SEG_COLORS = { Melatoninas:'#4527A0', Naturales:'#16A34A', Otros:'#EA580C' };
+const TARGET_BRANDS = ['DALAY'];
+const DALAY_COLOR = '#7C3AED';
+const TARGET_COLOR = '#EA580C';
+const OTROS_BUCKET_COLOR = '#94A3B8';
+// Paleta para marcas no-target: sin morados (reservado a Dalay) ni naranja (reservado a targets)
+const PALETTE = ['#0EA5E9','#16A34A','#DB2777','#B45309','#0D9488','#DC2626','#65A30D','#0284C7','#CA8A04','#059669','#E11D48','#0891B2','#4D7C0F','#BE185D'];
+const _brandColorCache = {};
+let _brandColorNextIdx = 0;
+function brandColor(name) {
+  if (name === 'DALAY') return DALAY_COLOR;
+  if (TARGET_BRANDS.includes(name)) return TARGET_COLOR;
+  if (name === 'Otros' || name === 'Otros (resto)') return OTROS_BUCKET_COLOR;
+  if (!_brandColorCache[name]) {
+    _brandColorCache[name] = PALETTE[_brandColorNextIdx % PALETTE.length];
+    _brandColorNextIdx++;
+  }
+  return _brandColorCache[name];
+}
+
+const ST = { grupo:'total', period:'MAT', metric:'p', canal:'ALL', topN:8, trendLabelsOn:false, shareLabelsOn:false, segTrendLabelsOn:false, segTrendPctLabelsOn:false, marcaMode:'topn', marcaSelected:new Set() };
+const CHARTS = {};
+const GRUPOS = ['Melatoninas','Naturales','Otros'];
+
+// ─── Data access ────────────────────────────────────────────────────────────
+function grupoList() { return ST.grupo === 'total' ? GRUPOS : [ST.grupo]; }
+
+function getBrands() {
+  const gs = grupoList();
+  let out = [];
+  gs.forEach(g => {
+    const src = ST.canal === 'ALL' ? DATA[g].brands : (DATA[g].byCanal[ST.canal] || []);
+    src.forEach(b => out.push(Object.assign({}, b, { grupo: g })));
+  });
+  return out;
+}
+
+function periodVal(m, period) {
+  if (period === 'MAT') return { cur:m.mat26, prev:m.mat25 };
+  if (period === 'YTD') return { cur:m.ytd26, prev:m.ytd25 };
+  if (period === 'L3M') return { cur:m.mqt26, prev:m.mqt25 };
+  return { cur:m.lm26, prev:m.lm25 };
+}
+function brandVal(b, period) { return periodVal(b[ST.metric], period); }
+
+function allCanales() {
+  const set = new Set();
+  GRUPOS.forEach(g => Object.keys(DATA[g].canals).forEach(c => set.add(c)));
+  return Array.from(set).sort();
+}
+
+function periodLabel() {
+  return { MAT:'MAT', YTD:'YTD', L3M:'L3M (últimos 3 meses)', LM:'LM (último mes)' }[ST.period];
+}
+function metricLabel() { return ST.metric === 'p' ? 'Pesos MXN' : 'Unidades'; }
+
+// ─── Formatting ─────────────────────────────────────────────────────────────
+function fmtCompact(n, isMoney) {
+  const sign = n < 0 ? '-' : '';
+  const a = Math.abs(n);
+  let out;
+  if (a >= 1e6) out = (a/1e6).toFixed(1) + 'M';
+  else if (a >= 1e3) out = (a/1e3).toFixed(1) + 'K';
+  else out = a.toFixed(0);
+  return sign + (isMoney ? '$' : '') + out;
+}
+function fmtFull(n, isMoney) {
+  const s = Math.round(n).toLocaleString('es-MX');
+  return isMoney ? '$' + s : s;
+}
+function fmtVar(cur, prev) {
+  if (!prev) return 'N/A';
+  return ((cur - prev) / prev * 100).toFixed(1) + '%';
+}
+function varClass(cur, prev) {
+  if (!prev) return '';
+  if (cur > prev) return 'pos';
+  if (cur < prev) return 'neg';
+  return 'flat';
+}
+
+// ─── Controls ───────────────────────────────────────────────────────────────
+function setMetric(v) { ST.metric = v; syncPills('pgMetric', v); renderAll(); }
+function setPeriod(v) { ST.period = v; syncPills('pgPeriod', v); renderAll(); }
+function setGrupo(v)  { ST.grupo = v; syncPills('pgGrupo', v); renderAll(); }
+function setCanal(v)  { ST.canal = v; renderAll(); }
+function syncPills(id, v) {
+  document.querySelectorAll('#' + id + ' .pill').forEach(p => p.classList.toggle('on', p.dataset.v === v));
+}
+function setTopN(v) { ST.topN = parseInt(v, 10); renderTrend(); }
+function toggleTrendLabels() {
+  ST.trendLabelsOn = !ST.trendLabelsOn;
+  document.getElementById('btnTrendLabels').classList.toggle('on', ST.trendLabelsOn);
+  renderTrend();
+}
+function toggleShareLabels() {
+  ST.shareLabelsOn = !ST.shareLabelsOn;
+  document.getElementById('btnShareLabels').classList.toggle('on', ST.shareLabelsOn);
+  renderShare();
+}
+
+// ─── Selección manual de marcas (Top marcas + Evolución de share %) ───────
+function setMarcaMode(mode) {
+  ST.marcaMode = mode;
+  const isManual = mode === 'manual';
+  document.getElementById('marcaManualBtn').classList.toggle('on', isManual);
+  document.getElementById('shareManualBtn').classList.toggle('on', isManual);
+  document.getElementById('trendManualBtn').classList.toggle('on', isManual);
+  document.getElementById('marcaTopnSel').disabled = isManual;
+  document.getElementById('shareTopnSel').disabled = isManual;
+  document.getElementById('selTopN').disabled = isManual;
+  document.getElementById('marca-checklist-panel').classList.toggle('hidden', !isManual);
+  document.getElementById('marca-checklist-panel-2').classList.toggle('hidden', !isManual);
+  document.getElementById('marca-checklist-panel-3').classList.toggle('hidden', !isManual);
+  if (isManual && ST.marcaSelected.size === 0) selectTopNBrandsMarca();
+  else { renderBrandChecklistMarca(); renderMarcaDonut(); renderShare(); renderTrend(); }
+}
+function renderBrandChecklistMarca() {
+  const sorted = [...getBrands()].sort((a,b) => brandVal(b, ST.period).cur - brandVal(a, ST.period).cur);
+  const html = sorted.map(b => {
+    const on = ST.marcaSelected.has(b.name);
+    const tag = TARGET_BRANDS.includes(b.name) ? '<span class="tgt-tag">★</span>' : (b.isRx ? '<span class="rx-tag">RX</span>' : '');
+    const safe = b.name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    return `<button type="button" class="brand-pill${on?' on':''}" onclick="toggleBrandSelMarca('${safe}')">${b.name}${tag}</button>`;
+  }).join('');
+  document.getElementById('marca-checklist').innerHTML = html;
+  document.getElementById('marca-checklist-2').innerHTML = html;
+  document.getElementById('marca-checklist-3').innerHTML = html;
+}
+function toggleBrandSelMarca(name) {
+  ST.marcaSelected.has(name) ? ST.marcaSelected.delete(name) : ST.marcaSelected.add(name);
+  renderBrandChecklistMarca(); renderMarcaDonut(); renderShare(); renderTrend();
+}
+function selectTopNBrandsMarca(selId) {
+  const topN = parseInt(document.getElementById(selId || 'marcaTopnSel').value, 10);
+  const sorted = [...getBrands()].sort((a,b) => brandVal(b, ST.period).cur - brandVal(a, ST.period).cur);
+  ST.marcaSelected = new Set(sorted.slice(0, topN).map(b => b.name));
+  renderBrandChecklistMarca(); renderMarcaDonut(); renderShare(); renderTrend();
+}
+function clearBrandSelMarca() {
+  ST.marcaSelected.clear();
+  renderBrandChecklistMarca(); renderMarcaDonut(); renderShare(); renderTrend();
+}
+let _marcaChecklistOpen = true, _marcaChecklistOpen2 = true, _marcaChecklistOpen3 = true;
+function toggleMarcaChecklist() {
+  _marcaChecklistOpen = !_marcaChecklistOpen;
+  document.getElementById('marca-checklist').classList.toggle('hidden', !_marcaChecklistOpen);
+  document.getElementById('marca-checklist-chevron').textContent = _marcaChecklistOpen ? '▼' : '▲';
+}
+function toggleMarcaChecklist2() {
+  _marcaChecklistOpen2 = !_marcaChecklistOpen2;
+  document.getElementById('marca-checklist-2').classList.toggle('hidden', !_marcaChecklistOpen2);
+  document.getElementById('marca-checklist-chevron-2').textContent = _marcaChecklistOpen2 ? '▼' : '▲';
+}
+function toggleMarcaChecklist3() {
+  _marcaChecklistOpen3 = !_marcaChecklistOpen3;
+  document.getElementById('marca-checklist-3').classList.toggle('hidden', !_marcaChecklistOpen3);
+  document.getElementById('marca-checklist-chevron-3').textContent = _marcaChecklistOpen3 ? '▼' : '▲';
+}
+function marcasForCharts() {
+  if (ST.marcaMode === 'manual') {
+    return getBrands().filter(b => ST.marcaSelected.has(b.name))
+      .sort((a,b) => brandVal(b, ST.period).cur - brandVal(a, ST.period).cur);
+  }
+  return null;
+}
+function toggleSegTrendLabels() {
+  ST.segTrendLabelsOn = !ST.segTrendLabelsOn;
+  document.getElementById('btnSegTrendLabels').classList.toggle('on', ST.segTrendLabelsOn);
+  renderSegTrend();
+}
+function toggleSegTrendPctLabels() {
+  ST.segTrendPctLabelsOn = !ST.segTrendPctLabelsOn;
+  document.getElementById('btnSegTrendPctLabels').classList.toggle('on', ST.segTrendPctLabelsOn);
+  renderSegTrendPct();
+}
+function dlOpts(isMoney, color) {
+  return {
+    display: (ctx) => {
+      const arr = ctx.dataset.data;
+      const tot = arr.reduce((s, v) => s + (v || 0), 0);
+      const v = arr[ctx.dataIndex];
+      return tot > 0 && v > 0 && (v / tot * 100) >= 3;
+    },
+    color: color || '#1E293B',
+    font: { weight: 800, size: 10 },
+    formatter: (v) => v === 0 || v === null ? '' : fmtCompact(v, isMoney)
+  };
+}
+
+function initCanalSelect() {
+  const sel = document.getElementById('selCanal');
+  sel.querySelectorAll('option:not([value="ALL"])').forEach(opt => opt.remove());
+  allCanales().forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c; opt.textContent = c;
+    sel.appendChild(opt);
+  });
+  if (![...sel.options].some(o => o.value === ST.canal)) { ST.canal = 'ALL'; sel.value = 'ALL'; }
+}
+
+// ─── KPIs ───────────────────────────────────────────────────────────────────
+function renderKPIs() {
+  const brands = getBrands();
+  const isMoney = ST.metric === 'p';
+  let cur = 0, prev = 0, tgtCur = 0, tgtPrev = 0, leader = null;
+  brands.forEach(b => {
+    const v = brandVal(b, ST.period);
+    cur += v.cur; prev += v.prev;
+    if (TARGET_BRANDS.includes(b.name)) { tgtCur += v.cur; tgtPrev += v.prev; }
+    if (!leader || v.cur > brandVal(leader, ST.period).cur) leader = b;
+  });
+  const share = cur ? (tgtCur / cur * 100) : 0;
+  const sharePrev = prev ? (tgtPrev / prev * 100) : 0;
+  const grupoLbl = ST.grupo === 'total' ? 'Total Sueño' : ST.grupo;
+
+  const kpis = [
+    {
+      cls:'', lbl:`Tamaño de mercado · ${grupoLbl} · ${periodLabel()}`,
+      val: fmtCompact(cur, isMoney), sub: `vs. año anterior: ${fmtCompact(prev, isMoney)}`,
+      chip: fmtVar(cur, prev), chipCls: varClass(cur, prev)
+    },
+    {
+      cls:'orange', lbl:'Share DALAY',
+      val: share.toFixed(1) + '%', sub: `vs. año anterior: ${sharePrev.toFixed(1)}%`,
+      chip: (share - sharePrev >= 0 ? '+' : '') + (share - sharePrev).toFixed(1) + ' pp', chipCls: share >= sharePrev ? 'pos' : 'neg'
+    },
+    {
+      cls:'green', lbl:'Valor DALAY',
+      val: fmtCompact(tgtCur, isMoney), sub: `vs. año anterior: ${fmtCompact(tgtPrev, isMoney)}`,
+      chip: fmtVar(tgtCur, tgtPrev), chipCls: varClass(tgtCur, tgtPrev)
+    },
+    {
+      cls:'', lbl:'Marca líder',
+      val: leader ? leader.name : '—',
+      sub: leader ? `${fmtCompact(brandVal(leader, ST.period).cur, isMoney)} · ${leader.corp}` : '',
+      chip: leader ? fmtVar(brandVal(leader, ST.period).cur, brandVal(leader, ST.period).prev) : '',
+      chipCls: leader ? varClass(brandVal(leader, ST.period).cur, brandVal(leader, ST.period).prev) : ''
+    }
+  ];
+
+  document.getElementById('kpiRow').innerHTML = kpis.map(k => `
+    <div class="kpi-card ${k.cls}">
+      <div class="kpi-lbl">${k.lbl}</div>
+      <div class="kpi-val">${k.val}</div>
+      <div class="kpi-sub">${k.sub} <span class="${k.chipCls}">${k.chip ? '(' + k.chip + ')' : ''}</span></div>
+    </div>
+  `).join('');
+}
+
+// ─── Trend charts (monthly, top 8 brands) ──────────────────────────────────
+function topBrands(n) {
+  return [...getBrands()].sort((a,b) => brandVal(b, ST.period).cur - brandVal(a, ST.period).cur).slice(0, n);
+}
+
+function renderTrend() {
+  const isMoney = ST.metric === 'p';
+  const manual = marcasForCharts();
+  const top = manual ? manual : topBrands(ST.topN);
+  document.getElementById('trend-sub').textContent = `${metricLabel()} · ${ST.grupo === 'total' ? 'Total Sueño' : ST.grupo} · ${ST.canal === 'ALL' ? 'todos los canales' : ST.canal} · ${manual ? 'Selección manual' : 'Top'} ${top.length} marcas`;
+
+  const datasets = top.map((b, i) => ({
+    label: b.name,
+    data: b[ST.metric].mth,
+    borderColor: brandColor(b.name),
+    backgroundColor: brandColor(b.name),
+    borderWidth: b.isTarget ? 3 : 1.5,
+    pointRadius: 2,
+    pointHoverRadius: 5,
+    tension: 0.3,
+    datalabels: { display: false }
+  }));
+
+  const trendLabelPlugin = {
+    id: 'sueTrendLabels',
+    afterDatasetsDraw(chart) {
+      if (!ST.trendLabelsOn) return;
+      const { ctx } = chart;
+      ctx.save();
+      chart.data.datasets.forEach((ds, dsIdx) => {
+        const meta = chart.getDatasetMeta(dsIdx);
+        if (meta.hidden) return;
+        meta.data.forEach((point, ptIdx) => {
+          const val = ds.data[ptIdx];
+          if (val == null) return;
+          ctx.font = 'bold 9px "Segoe UI", Arial, sans-serif';
+          ctx.fillStyle = ds.borderColor;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(fmtCompact(val, isMoney), point.x, point.y - 5);
+        });
+      });
+      ctx.restore();
+    }
+  };
+
+  if (CHARTS.cTrend) CHARTS.cTrend.destroy();
+  CHARTS.cTrend = new Chart(document.getElementById('cTrend').getContext('2d'), {
+    type: 'line',
+    data: { labels: MONTH_LABELS, datasets },
+    plugins: [trendLabelPlugin],
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+        datalabels: { display: false },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmtFull(c.parsed.y, isMoney)}` } }
+      },
+      scales: { y: { ticks: { callback: (v) => fmtCompact(v, isMoney) } } }
+    }
+  });
+}
+
+function renderShare() {
+  const manual = marcasForCharts();
+  const top = manual ? manual : topBrands(parseInt(document.getElementById('shareTopnSel').value, 10));
+  document.getElementById('share-sub').textContent = `Share % mensual sobre el segmento seleccionado · ${manual ? 'Selección manual' : 'Top'} ${top.length} marcas`;
+  const totalsByMonth = MONTH_LABELS.map((_, i) =>
+    getBrands().reduce((s, b) => s + (b[ST.metric].mth[i] || 0), 0)
+  );
+  const datasets = top.map((b, i) => ({
+    label: b.name,
+    data: b[ST.metric].mth.map((v, mi) => totalsByMonth[mi] ? +(v / totalsByMonth[mi] * 100).toFixed(1) : 0),
+    borderColor: brandColor(b.name),
+    backgroundColor: brandColor(b.name),
+    borderWidth: b.isTarget ? 3 : 1.5,
+    pointRadius: 2,
+    pointHoverRadius: 5,
+    tension: 0.3,
+    datalabels: { display: false }
+  }));
+
+  const shareLabelPlugin = {
+    id: 'sueShareLabels',
+    afterDatasetsDraw(chart) {
+      if (!ST.shareLabelsOn) return;
+      const { ctx } = chart;
+      ctx.save();
+      chart.data.datasets.forEach((ds, dsIdx) => {
+        const meta = chart.getDatasetMeta(dsIdx);
+        if (meta.hidden) return;
+        meta.data.forEach((point, ptIdx) => {
+          const val = ds.data[ptIdx];
+          if (val == null) return;
+          ctx.font = 'bold 9px "Segoe UI", Arial, sans-serif';
+          ctx.fillStyle = ds.borderColor;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(val.toFixed(1) + '%', point.x, point.y - 5);
+        });
+      });
+      ctx.restore();
+    }
+  };
+
+  if (CHARTS.cShare) CHARTS.cShare.destroy();
+  CHARTS.cShare = new Chart(document.getElementById('cShare').getContext('2d'), {
+    type: 'line',
+    data: { labels: MONTH_LABELS, datasets },
+    plugins: [shareLabelPlugin],
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+        datalabels: { display: false },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.parsed.y}%` } }
+      },
+      scales: { y: { ticks: { callback: (v) => v + '%' } } }
+    }
+  });
+}
+
+// ─── Grid 2x2 ───────────────────────────────────────────────────────────────
+function renderCorp() {
+  const brands = getBrands();
+  const isMoney = ST.metric === 'p';
+  const byCorp = {};
+  brands.forEach(b => { const v = brandVal(b, ST.period).cur; byCorp[b.corp] = (byCorp[b.corp]||0) + v; });
+  const sorted = Object.entries(byCorp).sort((a,b) => b[1]-a[1]).slice(0, 8);
+  document.getElementById('sub-corp').textContent = `${periodLabel()} · ${metricLabel()}`;
+  if (CHARTS.cCorp) CHARTS.cCorp.destroy();
+  CHARTS.cCorp = new Chart(document.getElementById('cCorp').getContext('2d'), {
+    type: 'doughnut',
+    data: { labels: sorted.map(s=>s[0]), datasets: [{ data: sorted.map(s=>s[1]), backgroundColor: PALETTE, borderWidth: 2, borderColor: '#fff' }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10 } } },
+        datalabels: Object.assign(dlOpts(isMoney, '#fff'), { anchor:'center' }),
+        tooltip: { callbacks: { label: (c) => `${c.label}: ${fmtFull(c.parsed, isMoney)}` } }
+      }
+    }
+  });
+}
+
+function renderCanalBar() {
+  const isMoney = ST.metric === 'p';
+  const gs = grupoList();
+  const canales = allCanales();
+  const rows = canales.map(c => {
+    let cur = 0, prev = 0;
+    gs.forEach(g => {
+      const rec = DATA[g].canals[c];
+      if (rec) { const v = periodVal(rec[ST.metric], ST.period); cur += v.cur; prev += v.prev; }
+    });
+    return { c, cur, prev };
+  }).filter(r => r.cur > 0).sort((a,b) => b.cur - a.cur);
+
+  const grand = rows.reduce((s,r) => s + r.cur, 0);
+  const labels = rows.map(r => r.c);
+  const shares = rows.map(r => grand ? +(r.cur / grand * 100).toFixed(1) : 0);
+  const growths = rows.map(r => r.prev ? (r.cur / r.prev - 1) * 100 : 0);
+
+  document.getElementById('sub-canal').textContent = `${periodLabel()} · ${metricLabel()} · Total: ${fmtCompact(grand, isMoney)}`;
+
+  const growthPlugin = {
+    id: 'sueCanalGrowth',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      const meta = chart.getDatasetMeta(0);
+      ctx.save();
+      meta.data.forEach((bar, i) => {
+        const gr = growths[i];
+        const label = (gr >= 0 ? '+' : '') + gr.toFixed(1) + '%';
+        ctx.font = 'bold 11px "Segoe UI", Arial, sans-serif';
+        ctx.fillStyle = gr >= 0 ? '#16A34A' : '#DC2626';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, bar.x + 6, bar.y);
+      });
+      ctx.restore();
+    }
+  };
+
+  if (CHARTS.cCanal) CHARTS.cCanal.destroy();
+  CHARTS.cCanal = new Chart(document.getElementById('cCanal').getContext('2d'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data: shares, backgroundColor: labels.map((_,i)=>PALETTE[i % PALETTE.length]), borderWidth: 0, borderRadius: 4 }] },
+    plugins: [growthPlugin],
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      layout: { padding: { right: 60 } },
+      plugins: {
+        legend: { display: false },
+        datalabels: { display: false },
+        tooltip: { callbacks: { label: (c) => `  ${c.raw.toFixed(1)}% share · ${(growths[c.dataIndex]>=0?'+':'')+growths[c.dataIndex].toFixed(1)}% vs AA · ${fmtFull(rows[c.dataIndex].cur, isMoney)}` } }
+      },
+      scales: {
+        x: { ticks: { callback: (v) => v + '%' } },
+        y: { ticks: { callback: (_, i) => labels[i] + '  ' + shares[i].toFixed(1) + '%' } }
+      }
+    }
+  });
+}
+
+function renderMarcaDonut() {
+  const isMoney = ST.metric === 'p';
+  const manual = marcasForCharts();
+  const top = manual ? manual : topBrands(parseInt(document.getElementById('marcaTopnSel').value, 10));
+  document.getElementById('sub-marca').textContent = `${periodLabel()} · ${metricLabel()} · ${manual ? 'Selección manual' : 'Top'} ${top.length}`;
+  if (CHARTS.cMarca) CHARTS.cMarca.destroy();
+  CHARTS.cMarca = new Chart(document.getElementById('cMarca').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: top.map(b=>b.name),
+      datasets: [{ data: top.map(b=>brandVal(b, ST.period).cur), backgroundColor: top.map(b=>brandColor(b.name)), borderWidth: 2, borderColor:'#fff' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10 } } },
+        datalabels: Object.assign(dlOpts(isMoney, '#fff'), { anchor:'center' }),
+        tooltip: { callbacks: { label: (c) => `${c.label}: ${fmtFull(c.parsed, isMoney)}` } }
+      }
+    }
+  });
+}
+
+function renderSegStacked() {
+  const MAX_BRANDS = 6;
+  const perGrupo = {};
+  GRUPOS.forEach(g => {
+    const src = ST.canal === 'ALL' ? DATA[g].brands : (DATA[g].byCanal[ST.canal] || []);
+    const m = {};
+    src.forEach(b => { m[b.name] = periodVal(b[ST.metric], ST.period).cur; });
+    perGrupo[g] = m;
+  });
+
+  const brandTotals = {};
+  GRUPOS.forEach(g => Object.entries(perGrupo[g]).forEach(([n,v]) => { brandTotals[n] = (brandTotals[n]||0) + v; }));
+  let topBrandsG = Object.entries(brandTotals).sort((a,b)=>b[1]-a[1]).slice(0, MAX_BRANDS).map(([k])=>k);
+  GRUPOS.forEach(g => {
+    Object.entries(perGrupo[g]).sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(([n]) => { if (n && !topBrandsG.includes(n)) topBrandsG.push(n); });
+  });
+
+  const grupTotals = {};
+  GRUPOS.forEach(g => { grupTotals[g] = Object.values(perGrupo[g]).reduce((s,v)=>s+v,0); });
+
+  const hasOtros = GRUPOS.some(g => {
+    const rest = Object.entries(perGrupo[g]).filter(([n]) => !topBrandsG.includes(n)).reduce((s,[,v])=>s+v,0);
+    return rest > 0;
+  });
+  const allBrands = [...topBrandsG];
+  if (hasOtros) allBrands.push('Otros (resto)');
+
+  const stackColors = allBrands.map(b => brandColor(b));
+  const datasets = allBrands.map((brand, i) => ({
+    label: brand,
+    data: GRUPOS.map(g => {
+      const tot = grupTotals[g];
+      if (!tot) return 0;
+      const v = brand === 'Otros (resto)'
+        ? Object.entries(perGrupo[g]).filter(([n]) => !topBrandsG.includes(n)).reduce((s,[,v])=>s+v,0)
+        : (perGrupo[g][brand] || 0);
+      return +(v / tot * 100).toFixed(1);
+    }),
+    backgroundColor: stackColors[i],
+    borderWidth: 0, borderRadius: 2
+  }));
+
+  const grand = Object.values(grupTotals).reduce((s,v)=>s+v,0);
+  document.getElementById('sub-seg').textContent = `${periodLabel()} · ${metricLabel()} · ${ST.canal === 'ALL' ? 'todos los canales' : ST.canal} · Total: ${fmtCompact(grand, ST.metric==='p')}`;
+
+  const stackLabelPlugin = {
+    id: 'sueSegStackLabels',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      ctx.save();
+      chart.data.datasets.forEach((ds, dsIdx) => {
+        const meta = chart.getDatasetMeta(dsIdx);
+        meta.data.forEach((bar, barIdx) => {
+          const val = ds.data[barIdx];
+          if (val < 5) return;
+          const bh = Math.abs(bar.y - bar.base);
+          if (bh < 14) return;
+          ctx.font = `bold ${Math.min(11, Math.max(9, bh/2.2))}px "Segoe UI", Arial, sans-serif`;
+          ctx.fillStyle = '#fff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(val.toFixed(0) + '%', bar.x, (bar.y + bar.base) / 2);
+        });
+      });
+      ctx.restore();
+    }
+  };
+
+  if (CHARTS.cSeg) CHARTS.cSeg.destroy();
+  CHARTS.cSeg = new Chart(document.getElementById('cSeg').getContext('2d'), {
+    type: 'bar',
+    data: { labels: GRUPOS, datasets },
+    plugins: [stackLabelPlugin],
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true, ticks: { font: { size: 11, weight: '700' } } },
+        y: { stacked: true, max: 100, ticks: { callback: (v) => v + '%' } }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 9 } } },
+        datalabels: { display: false },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.parsed.y.toFixed(1)}%` } }
+      }
+    }
+  });
+}
+
+// sums a grupo's metric across all canals into one MAT/YTD/etc-shaped object
+function sumCanalMetric(g) {
+  const canals = DATA[g].canals;
+  const out = { mat25:0,mat26:0,ytd25:0,ytd26:0,mqt25:0,mqt26:0,lm25:0,lm26:0 };
+  Object.values(canals).forEach(rec => {
+    const m = rec[ST.metric];
+    Object.keys(out).forEach(k => out[k] += m[k]);
+  });
+  return out;
+}
+
+// ─── Share por Canal × Segmento / Canal × Marca (stacked 100%) ─────────────
+function mkStackPctLabelPlugin(id) {
+  return {
+    id,
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      ctx.save();
+      chart.data.datasets.forEach((ds, dsIdx) => {
+        const meta = chart.getDatasetMeta(dsIdx);
+        meta.data.forEach((bar, barIdx) => {
+          const val = ds.data[barIdx];
+          if (val < 4) return;
+          const bh = Math.abs(bar.y - bar.base);
+          if (bh < 14) return;
+          ctx.font = `bold ${Math.min(11, Math.max(9, bh/2.2))}px "Segoe UI", Arial, sans-serif`;
+          ctx.fillStyle = '#fff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(val.toFixed(1) + '%', bar.x, (bar.y + bar.base) / 2);
+        });
+      });
+      ctx.restore();
+    }
+  };
+}
+
+function renderCanalSegStacked() {
+  const isMoney = ST.metric === 'p';
+  const canales = allCanales();
+  const matrix = {}, canalTotals = {};
+  canales.forEach(c => {
+    matrix[c] = {};
+    let tot = 0;
+    GRUPOS.forEach(g => {
+      const rec = DATA[g].canals[c];
+      const v = rec ? periodVal(rec[ST.metric], ST.period).cur : 0;
+      matrix[c][g] = v;
+      tot += v;
+    });
+    canalTotals[c] = tot;
+  });
+  const sortedCanales = canales.filter(c => canalTotals[c] > 0).sort((a,b) => canalTotals[b]-canalTotals[a]);
+  const grand = sortedCanales.reduce((s,c) => s+canalTotals[c], 0);
+  document.getElementById('sub-canal-seg-stacked').textContent = `${periodLabel()} · ${metricLabel()} · ${sortedCanales.length} canales · Total: ${fmtCompact(grand, isMoney)}`;
+
+  const datasets = GRUPOS.map(g => ({
+    label: g,
+    data: sortedCanales.map(c => canalTotals[c] ? +(matrix[c][g]/canalTotals[c]*100).toFixed(1) : 0),
+    backgroundColor: SEG_COLORS[g], borderWidth: 0, borderRadius: 2
+  }));
+
+  if (CHARTS.cCanalSegStacked) CHARTS.cCanalSegStacked.destroy();
+  CHARTS.cCanalSegStacked = new Chart(document.getElementById('cCanalSegStacked').getContext('2d'), {
+    type: 'bar',
+    data: { labels: sortedCanales, datasets },
+    plugins: [mkStackPctLabelPlugin('sueCanalSegStackLabels')],
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { font: { size: 11, weight: '600' } } },
+        y: { stacked: true, max: 100, ticks: { callback: (v) => v + '%' }, grid: { color: 'rgba(0,0,0,0.06)' } }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+        datalabels: { display: false },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.parsed.y.toFixed(1)}%` } }
+      }
+    }
+  });
+}
+
+function renderCanalMarcaStacked() {
+  const MAX_BRANDS = 8;
+  const isMoney = ST.metric === 'p';
+  const canales = allCanales();
+  const matrix = {}, canalTotals = {};
+  canales.forEach(c => {
+    const m = {};
+    let tot = 0;
+    grupoList().forEach(g => {
+      const src = DATA[g].byCanal[c] || [];
+      src.forEach(b => {
+        const v = periodVal(b[ST.metric], ST.period).cur;
+        m[b.name] = (m[b.name] || 0) + v;
+        tot += v;
+      });
+    });
+    matrix[c] = m;
+    canalTotals[c] = tot;
+  });
+  const sortedCanales = canales.filter(c => canalTotals[c] > 0).sort((a,b) => canalTotals[b]-canalTotals[a]);
+
+  const brandTotals = {};
+  sortedCanales.forEach(c => Object.entries(matrix[c]).forEach(([n,v]) => { brandTotals[n] = (brandTotals[n]||0) + v; }));
+  let topBrandsC = Object.entries(brandTotals).sort((a,b)=>b[1]-a[1]).slice(0, MAX_BRANDS).map(([k])=>k);
+  sortedCanales.forEach(c => {
+    Object.entries(matrix[c]).sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(([n]) => { if (n && !topBrandsC.includes(n)) topBrandsC.push(n); });
+  });
+
+  const hasOtros = sortedCanales.some(c => {
+    const rest = Object.entries(matrix[c]).filter(([n]) => !topBrandsC.includes(n)).reduce((s,[,v])=>s+v,0);
+    return rest > 0;
+  });
+  const allBrands = [...topBrandsC];
+  if (hasOtros) allBrands.push('Otros');
+
+  const grand = sortedCanales.reduce((s,c) => s+canalTotals[c], 0);
+  document.getElementById('sub-canal-marca-stacked').textContent = `${periodLabel()} · ${metricLabel()} · ${sortedCanales.length} canales · Total: ${fmtCompact(grand, isMoney)}`;
+
+  const stackColors = allBrands.map(b => brandColor(b));
+  const datasets = allBrands.map((brand, i) => ({
+    label: brand,
+    data: sortedCanales.map(c => {
+      const tot = canalTotals[c];
+      if (!tot) return 0;
+      const v = brand === 'Otros'
+        ? Object.entries(matrix[c]).filter(([n]) => !topBrandsC.includes(n)).reduce((s,[,v])=>s+v,0)
+        : (matrix[c][brand] || 0);
+      return +(v / tot * 100).toFixed(1);
+    }),
+    backgroundColor: stackColors[i], borderWidth: 0, borderRadius: 2
+  }));
+
+  if (CHARTS.cCanalMarcaStacked) CHARTS.cCanalMarcaStacked.destroy();
+  CHARTS.cCanalMarcaStacked = new Chart(document.getElementById('cCanalMarcaStacked').getContext('2d'), {
+    type: 'bar',
+    data: { labels: sortedCanales, datasets },
+    plugins: [mkStackPctLabelPlugin('sueCanalMarcaStackLabels')],
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { font: { size: 11, weight: '600' } } },
+        y: { stacked: true, max: 100, ticks: { callback: (v) => v + '%' }, grid: { color: 'rgba(0,0,0,0.06)' } }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } },
+        datalabels: { display: false },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.parsed.y.toFixed(1)}%` } }
+      }
+    }
+  });
+}
+
+// ─── Portfolio ──────────────────────────────────────────────────────────────
+function renderPortfolio() {
+  const isMoney = ST.metric === 'p';
+  const brands = getBrands();
+  const target = brands.filter(b => TARGET_BRANDS.includes(b.name));
+  const others = brands.filter(b => !TARGET_BRANDS.includes(b.name))
+    .sort((a,b) => brandVal(b, ST.period).cur - brandVal(a, ST.period).cur).slice(0, 10);
+  const all = [...target, ...others].sort((a,b) => brandVal(b, ST.period).cur - brandVal(a, ST.period).cur);
+
+  const grand = all.reduce((s,b) => s + brandVal(b, ST.period).cur, 0);
+  const labels = all.map(b => b.name);
+  const shares = all.map(b => grand ? +(brandVal(b, ST.period).cur / grand * 100).toFixed(1) : 0);
+  const growths = all.map(b => { const v = brandVal(b, ST.period); return v.prev ? (v.cur / v.prev - 1) * 100 : 0; });
+  const vals = all.map(b => brandVal(b, ST.period).cur);
+
+  document.getElementById('sub-portfolio').textContent = `${periodLabel()} · ${metricLabel()} · ${ST.grupo === 'total' ? 'Total Sueño' : ST.grupo} · ${ST.canal === 'ALL' ? 'todos los canales' : ST.canal} · Total: ${fmtCompact(grand, isMoney)}`;
+
+  const growthPlugin = {
+    id: 'suePortfolioGrowth',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      const meta = chart.getDatasetMeta(0);
+      ctx.save();
+      meta.data.forEach((bar, i) => {
+        const gr = growths[i];
+        const label = (gr >= 0 ? '+' : '') + gr.toFixed(1) + '%';
+        ctx.font = 'bold 11px "Segoe UI", Arial, sans-serif';
+        ctx.fillStyle = gr >= 0 ? '#16A34A' : '#DC2626';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, bar.x + 6, bar.y);
+      });
+      ctx.restore();
+    }
+  };
+
+  if (CHARTS.cPortfolio) CHARTS.cPortfolio.destroy();
+  CHARTS.cPortfolio = new Chart(document.getElementById('cPortfolio').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ data: shares, backgroundColor: all.map(b => TARGET_BRANDS.includes(b.name) ? brandColor(b.name) : '#94A3B8'), borderWidth: 0, borderRadius: 4 }]
+    },
+    plugins: [growthPlugin],
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      layout: { padding: { right: 60 } },
+      plugins: {
+        legend: { display: false },
+        datalabels: { display: false },
+        tooltip: { callbacks: { label: (c) => `  ${c.raw.toFixed(1)}% share · ${(growths[c.dataIndex]>=0?'+':'')+growths[c.dataIndex].toFixed(1)}% vs AA · ${fmtFull(vals[c.dataIndex], isMoney)}` } }
+      },
+      scales: {
+        x: { ticks: { callback: (v) => v + '%' } },
+        y: { ticks: { callback: (_, i) => labels[i] + '  ' + shares[i].toFixed(1) + '%' } }
+      }
+    }
+  });
+}
+
+// ─── Segment trend (área) + tamaño de mercado (barra apilada única) ────────
+function renderSegTrend() {
+  const isMoney = ST.metric === 'p';
+  const canalFilter = ST.canal;
+  const seriesByGrupo = {};
+  GRUPOS.forEach(g => {
+    if (canalFilter === 'ALL') {
+      seriesByGrupo[g] = MONTH_LABELS.map((_, i) => DATA[g].brands.reduce((s,b) => s + (b[ST.metric].mth[i]||0), 0));
+    } else {
+      const list = DATA[g].byCanal[canalFilter] || [];
+      seriesByGrupo[g] = MONTH_LABELS.map((_, i) => list.reduce((s,b) => s + (b[ST.metric].mth[i]||0), 0));
+    }
+  });
+  const rng = `${MONTH_LABELS[0]} → ${MONTH_LABELS[MONTH_LABELS.length-1]}`;
+  document.getElementById('sub-trend-seg').textContent = `${rng} · ${MONTH_LABELS.length} meses · ${metricLabel()}`;
+
+  const datasets = GRUPOS.map(g => ({
+    label: g, data: seriesByGrupo[g],
+    borderColor: SEG_COLORS[g], backgroundColor: SEG_COLORS[g] + '33',
+    borderWidth: 2.5, pointRadius: 2, pointHoverRadius: 6, tension: 0.3, fill: true,
+    datalabels: { display: false }
+  }));
+
+  const segTrendLabelPlugin = {
+    id: 'sueSegTrendLabels',
+    afterDatasetsDraw(chart) {
+      if (!ST.segTrendLabelsOn) return;
+      const { ctx } = chart;
+      ctx.save();
+      chart.data.datasets.forEach((ds, dsIdx) => {
+        const meta = chart.getDatasetMeta(dsIdx);
+        if (meta.hidden) return;
+        meta.data.forEach((point, ptIdx) => {
+          const val = ds.data[ptIdx];
+          if (val == null) return;
+          ctx.font = 'bold 9px "Segoe UI", Arial, sans-serif';
+          ctx.fillStyle = ds.borderColor;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(fmtCompact(val, isMoney), point.x, point.y - 5);
+        });
+      });
+      ctx.restore();
+    }
+  };
+
+  if (CHARTS.cTrendSeg) CHARTS.cTrendSeg.destroy();
+  CHARTS.cTrendSeg = new Chart(document.getElementById('cTrendSeg').getContext('2d'), {
+    type: 'line',
+    data: { labels: MONTH_LABELS, datasets },
+    plugins: [segTrendLabelPlugin],
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } },
+        datalabels: { display: false },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmtFull(c.parsed.y, isMoney)}` } }
+      },
+      scales: { y: { ticks: { callback: (v) => fmtCompact(v, isMoney) } } }
+    }
+  });
+}
+
+function renderSegBar() {
+  const isMoney = ST.metric === 'p';
+  const emptyMetric = { mat25:0,mat26:0,ytd25:0,ytd26:0,mqt25:0,mqt26:0,lm25:0,lm26:0 };
+  const vals = GRUPOS.map(g => {
+    const rr = ST.canal === 'ALL'
+      ? sumCanalMetric(g)
+      : (DATA[g].canals[ST.canal] ? DATA[g].canals[ST.canal][ST.metric] : emptyMetric);
+    return periodVal(rr, ST.period).cur;
+  });
+  const grand = vals.reduce((s,v)=>s+v,0);
+  document.getElementById('sub-segbar').textContent = `${periodLabel()} · ${metricLabel()} · ${ST.canal === 'ALL' ? 'todos los canales' : ST.canal} · ${fmtCompact(grand, isMoney)}`;
+
+  const segBarLabelPlugin = {
+    id: 'sueSegBarLabels',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      ctx.save();
+      chart.data.datasets.forEach((ds, di) => {
+        const meta = chart.getDatasetMeta(di);
+        meta.data.forEach((bar, bi) => {
+          const val = ds.data[bi];
+          if (!val) return;
+          const bh = Math.abs(bar.base - bar.y);
+          if (bh < 20) return;
+          ctx.font = `bold ${bh > 40 ? 15 : 11}px "Segoe UI", Arial, sans-serif`;
+          ctx.fillStyle = '#fff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(fmtCompact(val, isMoney), bar.x, (bar.y + bar.base) / 2);
+        });
+      });
+      ctx.restore();
+    }
+  };
+
+  const n = GRUPOS.length;
+  const datasets = GRUPOS.map((g, i) => ({
+    label: g, data: [vals[i]], backgroundColor: SEG_COLORS[g], borderWidth: 0,
+    borderRadius: { topLeft: i===n-1?6:0, topRight: i===n-1?6:0, bottomLeft: i===0?6:0, bottomRight: i===0?6:0 }
+  }));
+
+  if (CHARTS.cSegBar) CHARTS.cSegBar.destroy();
+  CHARTS.cSegBar = new Chart(document.getElementById('cSegBar').getContext('2d'), {
+    type: 'bar',
+    plugins: [segBarLabelPlugin],
+    data: { labels: [periodLabel()], datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { font: { size: 12, weight: '700' } } },
+        y: { stacked: true, display: false }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+        datalabels: { display: false },
+        tooltip: { callbacks: { label: (c) => `  ${c.dataset.label}: ${fmtFull(c.parsed.y, isMoney)}` } }
+      }
+    }
+  });
+}
+
+// ─── Segmento en % (mismas 2 gráficas, en % del mercado total) ─────────────
+function renderSegTrendPct() {
+  const canalFilter = ST.canal;
+  const seriesByGrupo = {};
+  GRUPOS.forEach(g => {
+    if (canalFilter === 'ALL') {
+      seriesByGrupo[g] = MONTH_LABELS.map((_, i) => DATA[g].brands.reduce((s,b) => s + (b[ST.metric].mth[i]||0), 0));
+    } else {
+      const list = DATA[g].byCanal[canalFilter] || [];
+      seriesByGrupo[g] = MONTH_LABELS.map((_, i) => list.reduce((s,b) => s + (b[ST.metric].mth[i]||0), 0));
+    }
+  });
+  const totalsByMonth = MONTH_LABELS.map((_, i) => GRUPOS.reduce((s,g) => s + (seriesByGrupo[g][i]||0), 0));
+  const pctByGrupo = {};
+  GRUPOS.forEach(g => { pctByGrupo[g] = seriesByGrupo[g].map((v,i) => totalsByMonth[i] ? +(v/totalsByMonth[i]*100).toFixed(1) : 0); });
+
+  const rng = `${MONTH_LABELS[0]} → ${MONTH_LABELS[MONTH_LABELS.length-1]}`;
+  document.getElementById('sub-trend-seg-pct').textContent = `${rng} · ${MONTH_LABELS.length} meses · % del mercado total`;
+
+  const datasets = GRUPOS.map(g => ({
+    label: g, data: pctByGrupo[g],
+    borderColor: SEG_COLORS[g], backgroundColor: SEG_COLORS[g] + '33',
+    borderWidth: 2.5, pointRadius: 2, pointHoverRadius: 6, tension: 0.3, fill: true,
+    datalabels: { display: false }
+  }));
+
+  const segTrendPctLabelPlugin = {
+    id: 'sueSegTrendPctLabels',
+    afterDatasetsDraw(chart) {
+      if (!ST.segTrendPctLabelsOn) return;
+      const { ctx } = chart;
+      ctx.save();
+      chart.data.datasets.forEach((ds, dsIdx) => {
+        const meta = chart.getDatasetMeta(dsIdx);
+        if (meta.hidden) return;
+        meta.data.forEach((point, ptIdx) => {
+          const val = ds.data[ptIdx];
+          if (val == null) return;
+          ctx.font = 'bold 9px "Segoe UI", Arial, sans-serif';
+          ctx.fillStyle = ds.borderColor;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(val.toFixed(1) + '%', point.x, point.y - 5);
+        });
+      });
+      ctx.restore();
+    }
+  };
+
+  if (CHARTS.cTrendSegPct) CHARTS.cTrendSegPct.destroy();
+  CHARTS.cTrendSegPct = new Chart(document.getElementById('cTrendSegPct').getContext('2d'), {
+    type: 'line',
+    data: { labels: MONTH_LABELS, datasets },
+    plugins: [segTrendPctLabelPlugin],
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } },
+        datalabels: { display: false },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.parsed.y.toFixed(1)}%` } }
+      },
+      scales: { y: { min: 0, max: 100, ticks: { callback: (v) => v + '%' } } }
+    }
+  });
+}
+
+function renderSegBarPct() {
+  const emptyMetric = { mat25:0,mat26:0,ytd25:0,ytd26:0,mqt25:0,mqt26:0,lm25:0,lm26:0 };
+  const vals = GRUPOS.map(g => {
+    const rr = ST.canal === 'ALL'
+      ? sumCanalMetric(g)
+      : (DATA[g].canals[ST.canal] ? DATA[g].canals[ST.canal][ST.metric] : emptyMetric);
+    return periodVal(rr, ST.period).cur;
+  });
+  const grand = vals.reduce((s,v)=>s+v,0);
+  const pcts = vals.map(v => grand ? +(v/grand*100).toFixed(1) : 0);
+  document.getElementById('sub-segbar-pct').textContent = `${periodLabel()} · ${metricLabel()} · ${ST.canal === 'ALL' ? 'todos los canales' : ST.canal} · 100%`;
+
+  const segBarPctLabelPlugin = {
+    id: 'sueSegBarPctLabels',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      ctx.save();
+      chart.data.datasets.forEach((ds, di) => {
+        const meta = chart.getDatasetMeta(di);
+        meta.data.forEach((bar, bi) => {
+          const val = ds.data[bi];
+          if (!val) return;
+          const bh = Math.abs(bar.base - bar.y);
+          if (bh < 20) return;
+          ctx.font = `bold ${bh > 40 ? 15 : 11}px "Segoe UI", Arial, sans-serif`;
+          ctx.fillStyle = '#fff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(val.toFixed(1) + '%', bar.x, (bar.y + bar.base) / 2);
+        });
+      });
+      ctx.restore();
+    }
+  };
+
+  const n = GRUPOS.length;
+  const datasets = GRUPOS.map((g, i) => ({
+    label: g, data: [pcts[i]], backgroundColor: SEG_COLORS[g], borderWidth: 0,
+    borderRadius: { topLeft: i===n-1?6:0, topRight: i===n-1?6:0, bottomLeft: i===0?6:0, bottomRight: i===0?6:0 }
+  }));
+
+  if (CHARTS.cSegBarPct) CHARTS.cSegBarPct.destroy();
+  CHARTS.cSegBarPct = new Chart(document.getElementById('cSegBarPct').getContext('2d'), {
+    type: 'bar',
+    plugins: [segBarPctLabelPlugin],
+    data: { labels: [periodLabel()], datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { font: { size: 12, weight: '700' } } },
+        y: { stacked: true, display: false, max: 100 }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+        datalabels: { display: false },
+        tooltip: { callbacks: { label: (c) => `  ${c.dataset.label}: ${c.parsed.y.toFixed(1)}%` } }
+      }
+    }
+  });
+}
+
+// ─── Table ──────────────────────────────────────────────────────────────────
+function renderTable() {
+  const isMoney = ST.metric === 'p';
+  const brands = [...getBrands()].sort((a,b) => brandVal(b, ST.period).cur - brandVal(a, ST.period).cur);
+  document.getElementById('sub-table').textContent = `${brands.length} marcas · ${ST.grupo === 'total' ? 'Total Sueño' : ST.grupo} · ${ST.canal === 'ALL' ? 'todos los canales' : ST.canal} · ordenado por ${periodLabel()}`;
+  document.getElementById('tblBody').innerHTML = brands.map(b => {
+    const p = b.p, u = b.u;
+    const mVar = fmtVar(p.mat26, p.mat25), yVar = fmtVar(p.ytd26, p.ytd25);
+    const rowCls = TARGET_BRANDS.includes(b.name) ? (b.name === 'DALAY' ? 'target target-dalay' : 'target') : '';
+    return `<tr class="${rowCls}">
+      <td>${b.name}${b.isRx ? '<span class="rx-badge">RX</span>' : ''}</td>
+      <td>${b.corp}</td>
+      <td><span class="seg-badge ${b.grupo}">${b.grupo}</span></td>
+      <td>${fmtFull(isMoney?p.mat25:u.mat25, isMoney)}</td>
+      <td>${fmtFull(isMoney?p.mat26:u.mat26, isMoney)}</td>
+      <td class="${varClass(p.mat26,p.mat25)}">${fmtVar(p.mat26,p.mat25)}</td>
+      <td>${fmtFull(isMoney?p.ytd25:u.ytd25, isMoney)}</td>
+      <td>${fmtFull(isMoney?p.ytd26:u.ytd26, isMoney)}</td>
+      <td class="${varClass(p.ytd26,p.ytd25)}">${fmtVar(p.ytd26,p.ytd25)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── CSV export ─────────────────────────────────────────────────────────────
+function downloadCSV() {
+  const brands = [...getBrands()].sort((a,b) => brandVal(b, ST.period).cur - brandVal(a, ST.period).cur);
+  let csv = 'Marca,Corporacion,Segmento,MAT Pesos 25,MAT Pesos 26,Var%,YTD Pesos 25,YTD Pesos 26,Var%,MAT Uni 25,MAT Uni 26\n';
+  brands.forEach(b => {
+    csv += `${b.name},${b.corp},${b.grupo},${b.p.mat25},${b.p.mat26},${fmtVar(b.p.mat26,b.p.mat25)},${b.p.ytd25},${b.p.ytd26},${fmtVar(b.p.ytd26,b.p.ytd25)},${b.u.mat25},${b.u.mat26}\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'dashboard_sueno_' + ST.grupo + '_jun2026.csv'; a.click();
+}
+
+// ─── Render all ─────────────────────────────────────────────────────────────
+function renderAll() {
+  renderKPIs();
+  renderTrend();
+  renderShare();
+  renderCorp();
+  renderCanalBar();
+  renderMarcaDonut();
+  renderSegStacked();
+  renderCanalSegStacked();
+  renderCanalMarcaStacked();
+  renderPortfolio();
+  renderSegTrend();
+  renderSegBar();
+  renderSegTrendPct();
+  renderSegBarPct();
+  renderTable();
+  if (ST.marcaMode === 'manual') renderBrandChecklistMarca();
+}
+
+// ─── Carga de nueva base CSV (CONSULTA GENOMMA CANAL DATA) ─────────────────
+// Clasificación fija por marca (Producto), igual a clasificacion_sueno_estres.csv
+// isRx: true = genérico de venta con receta (Genero=G.P. en el canal data)
+const SUENO_CLASSIFICATION = {
+  // Melatoninas
+  'MELATONINA G.I GRO': { grupo:'Melatoninas', isRx:false },
+  'MELATONINA G.I TEC': { grupo:'Melatoninas', isRx:false },
+  'CRONOCAPS':           { grupo:'Melatoninas', isRx:false },
+  'SUB-Z':                { grupo:'Melatoninas', isRx:false },
+  'TOTAL SINCRONY':      { grupo:'Melatoninas', isRx:false },
+  // Naturales
+  'LASEA':            { grupo:'Naturales', isRx:false },
+  'IVEL':              { grupo:'Naturales', isRx:false },
+  'VIVINOX-N':        { grupo:'Naturales', isRx:false },
+  'DALAY':             { grupo:'Naturales', isRx:false },
+  'PASINORDIN':       { grupo:'Naturales', isRx:false },
+  'PASSIFLORINE':     { grupo:'Naturales', isRx:false },
+  'CIRKUSED':          { grupo:'Naturales', isRx:false },
+  'SIMPLEX':           { grupo:'Naturales', isRx:false },
+  'SIMPLEX NITE':     { grupo:'Naturales', isRx:false },
+  'SIMPLEX BALANCE':  { grupo:'Naturales', isRx:false },
+  'SIMPLEXITO':       { grupo:'Naturales', isRx:false },
+  // Otros (OTC)
+  'NYQUILZ':          { grupo:'Otros', isRx:false },
+  'NYTOL':             { grupo:'Otros', isRx:false },
+  'HIDRIGORT':        { grupo:'Otros', isRx:false },
+  'NITESOM-DF':       { grupo:'Otros', isRx:false },
+  'INDUMIR':           { grupo:'Otros', isRx:false },
+  // Otros (Rx / genéricos de receta)
+  'DIFENHIDRAMIN GI Q':  { grupo:'Otros', isRx:true },
+  'DIFENHIDRAM G.I BI':  { grupo:'Otros', isRx:true },
+  'DIFENHIDRAM G.I GE':  { grupo:'Otros', isRx:true },
+  'DIFENHIDRAM G.I K':   { grupo:'Otros', isRx:true },
+  'DIFENHIDRAM G.I VI':  { grupo:'Otros', isRx:true },
+  'DIFENHIDRAMI G.I D':  { grupo:'Otros', isRx:true },
+  'DIFENHIDRAMIN GI V':  { grupo:'Otros', isRx:true },
+  'DIFENHIDRAMINA GI':   { grupo:'Otros', isRx:true },
+  'ZOLPIDEM GI INVES':   { grupo:'Otros', isRx:true },
+  'TRIAZOLAM GI INVES':  { grupo:'Otros', isRx:true }
+};
+
+function parseCsvLine(line) {
+  const out = []; let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQ && line[i+1] === '"') { cur += '"'; i++; }
+      else inQ = !inQ;
+    } else if (ch === ',' && !inQ) { out.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur); return out;
+}
+
+function mkMetric() {
+  return { mat25:0, mat26:0, ytd25:0, ytd26:0, mqt25:0, mqt26:0, lm25:0, lm26:0, mth:new Array(24).fill(0) };
+}
+function addMetric(dst, src) {
+  ['mat25','mat26','ytd25','ytd26','mqt25','mqt26','lm25','lm26'].forEach(k => dst[k] += src[k]);
+  for (let m = 0; m < 24; m++) dst.mth[m] += src.mth[m];
+}
+function pn(s) { return parseFloat((s||'').replace(/,/g,'')) || 0; }
+
+function processSuenoCSV(text) {
+  const lines = text.replace(/\r/g, '').split('\n');
+  if (lines.length < 10) throw new Error('CSV muy corto o formato incorrecto');
+
+  const headerCols = parseCsvLine(lines[7]);
+  const detectedMonths = [];
+  for (let i = 13; i <= 36 && i < headerCols.length; i++) {
+    const h = headerCols[i].trim();
+    detectedMonths.push(h ? h.replace(/^MTH\s+Uni\.\s*/i, '').trim() : h);
+  }
+
+  const nat = {}, ctotal = {}, cbrand = {};
+  GRUPOS.forEach(g => { nat[g] = {}; ctotal[g] = {}; cbrand[g] = {}; });
+
+  let rows = 0;
+  const canalesSeen = new Set();
+  for (let li = 8; li < lines.length; li++) {
+    const line = lines[li].trim(); if (!line) continue;
+    const f = parseCsvLine(line);
+    if (f.length < 67) continue;
+    const brand = (f[3] || '').trim();
+    const cls = SUENO_CLASSIFICATION[brand];
+    if (!cls) continue;
+    const canal = (f[0] || '').trim();
+    const corp = (f[2] || '').trim();
+    if (!canal || !brand) continue;
+    canalesSeen.add(canal);
+    const isTarget = TARGET_BRANDS.includes(brand);
+    const grupo = cls.grupo;
+
+    const mth_u = Array.from({length:24}, (_, m) => pn(f[13+m]));
+    const src_u = { mat25:pn(f[7]), mat26:pn(f[8]), ytd25:pn(f[9]), ytd26:pn(f[10]),
+                    mqt25:pn(f[11]), mqt26:pn(f[12]), lm25:mth_u[11], lm26:mth_u[23], mth:mth_u };
+    const mth_p = Array.from({length:24}, (_, m) => pn(f[43+m]));
+    const src_p = { mat25:pn(f[37]), mat26:pn(f[38]), ytd25:pn(f[39]), ytd26:pn(f[40]),
+                    mqt25:pn(f[41]), mqt26:pn(f[42]), lm25:mth_p[11], lm26:mth_p[23], mth:mth_p };
+
+    if (!nat[grupo][brand]) nat[grupo][brand] = { isTarget, isRx:cls.isRx, corp, p:mkMetric(), u:mkMetric() };
+    addMetric(nat[grupo][brand].p, src_p); addMetric(nat[grupo][brand].u, src_u);
+
+    if (!ctotal[grupo][canal]) ctotal[grupo][canal] = { p:mkMetric(), u:mkMetric() };
+    addMetric(ctotal[grupo][canal].p, src_p); addMetric(ctotal[grupo][canal].u, src_u);
+
+    if (!cbrand[grupo][canal]) cbrand[grupo][canal] = {};
+    if (!cbrand[grupo][canal][brand]) cbrand[grupo][canal][brand] = { isTarget, isRx:cls.isRx, corp, p:mkMetric(), u:mkMetric() };
+    addMetric(cbrand[grupo][canal][brand].p, src_p); addMetric(cbrand[grupo][canal][brand].u, src_u);
+    rows++;
+  }
+  if (rows === 0) throw new Error('No se encontraron filas de las marcas de sueño en el CSV. Verifica el formato o la clasificación.');
+
+  const newData = {};
+  GRUPOS.forEach(g => {
+    const brands = Object.entries(nat[g])
+      .map(([name, b]) => ({ name, isTarget:b.isTarget, isRx:b.isRx, corp:b.corp, p:b.p, u:b.u }))
+      .sort((a,b) => b.p.mat26 - a.p.mat26);
+    const canals = {};
+    Object.entries(ctotal[g]).forEach(([cn, ct]) => { canals[cn] = { p:ct.p, u:ct.u }; });
+    const byCanal = {};
+    Object.entries(cbrand[g]).forEach(([cn, bmap]) => {
+      byCanal[cn] = Object.entries(bmap)
+        .map(([name, b]) => ({ name, isTarget:b.isTarget, isRx:b.isRx, corp:b.corp, p:b.p, u:b.u }))
+        .sort((a,b) => b.p.mat26 - a.p.mat26);
+    });
+    newData[g] = { label:g, brands, canals, byCanal };
+  });
+  return { data:newData, months:detectedMonths, rows, canalCount:canalesSeen.size, productCount:Object.keys(nat).reduce((s,g)=>s+Object.keys(nat[g]).length,0) };
+}
+
+function showToast(msg, type) {
+  const el = document.getElementById('load-toast');
+  el.textContent = msg;
+  el.className = 'show ' + (type || 'ok');
+  clearTimeout(el._tid);
+  el._tid = setTimeout(() => { el.className = ''; }, 5000);
+}
+
+function loadDataFile(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const name = file.name;
+  const isJS = name.toLowerCase().endsWith('.js');
+  const isCSV = name.toLowerCase().endsWith('.csv');
+  if (!isJS && !isCSV) { showToast('Selecciona un archivo .csv o sueno_data_inline.js', 'err'); return; }
+
+  const spanEl = document.querySelector('.btn-load-data span');
+  const orig = spanEl.textContent;
+  spanEl.textContent = 'Cargando...';
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      let productCount = null, canalCount = null;
+      if (isJS) {
+        const cleaned = e.target.result.replace(/\/\/[^\n]*/g, '').trim();
+        const monthMatch = cleaned.match(/MONTH_LABELS\s*=\s*(\[[\s\S]*?\]);/);
+        if (monthMatch) {
+          const monthsFn = new Function('return ' + monthMatch[1]);
+          const months = monthsFn();
+          if (months.length === 24) MONTH_LABELS.splice(0, 24, ...months);
+        }
+        const dataMatch = cleaned.match(/var\s+DATA\s*=\s*([\s\S]+?);?\s*$/);
+        if (!dataMatch) throw new Error('No se encontró DATA en el archivo .js');
+        const fn = new Function('return ' + dataMatch[1]);
+        DATA = fn();
+      } else {
+        const result = processSuenoCSV(e.target.result);
+        DATA = result.data;
+        if (result.months.length === 24) MONTH_LABELS.splice(0, 24, ...result.months);
+        productCount = result.productCount;
+        canalCount = result.canalCount;
+        console.log('CSV procesado: ' + result.rows + ' filas · ' + result.productCount + ' productos · ' + result.canalCount + ' canales');
+      }
+
+      const m = name.match(/([A-Z]{3})\s*(\d{4})/i);
+      if (m) {
+        const MONTH_ABBR = { ENE:'ENE',FEB:'FEB',MAR:'MAR',ABR:'ABR',MAY:'MAY',JUN:'JUN',JUL:'JUL',AGO:'AGO',SEP:'SEP',OCT:'OCT',NOV:'NOV',DIC:'DIC' };
+        const abbr = MONTH_ABBR[m[1].toUpperCase()] || m[1].toUpperCase();
+        document.getElementById('last-update').textContent = abbr + ' ' + m[2];
+      }
+      if (productCount) document.getElementById('productCount').textContent = productCount;
+      if (canalCount) document.getElementById('canalCount').textContent = canalCount;
+
+      ST.marcaSelected = new Set();
+      initCanalSelect();
+      renderAll();
+      showToast('Datos actualizados: ' + name, 'ok');
+    } catch (err) {
+      console.error(err);
+      showToast('Error: ' + err.message, 'err');
+    } finally {
+      spanEl.textContent = orig;
+    }
+  };
+  reader.onerror = () => {
+    showToast('No se pudo leer el archivo', 'err');
+    spanEl.textContent = orig;
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+const ZEN_PHRASES = [
+  'Un sabio no cuenta ovejas. Cuenta unidades vendidas de Dalay.',
+  'Duerme como si nadie te estuviera comparando contra Melatoninas.',
+  'La verdadera paz es un YTD en verde.',
+  'Todo pasa, todo fluye... menos las 3 AM sin poder dormir. Para eso existe Dalay.',
+  'Si ves un número rojo, toma Dalay.'
+];
+function renderZenQuote() {
+  const q = ZEN_PHRASES[Math.floor(Math.random() * ZEN_PHRASES.length)];
+  document.getElementById('zenQuote').textContent = '“' + q + '”';
+}
+
+initCanalSelect();
+renderAll();
+renderZenQuote();
+</script>
+</body>
+</html>
